@@ -1,0 +1,200 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // 0. Global Safety Net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // --- Helpers ---
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerified() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isOwner(data) {
+      return isSignedIn() && data.userId == request.auth.uid;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    // --- Validations ---
+
+    function isValidUser(data) {
+      return data.keys().hasAll(['email', 'createdAt'])
+        && data.email is string && data.email.size() <= 100
+        && data.createdAt == request.time;
+    }
+
+    function isValidTrade(data) {
+      return data.keys().hasAll(['userId', 'symbol', 'direction', 'status', 'createdAt'])
+        && data.userId == request.auth.uid
+        && data.symbol is string && data.symbol.size() >= 3 && data.symbol.size() <= 20
+        && data.direction in ['Buy', 'Sell']
+        && data.status in ['Open', 'Closed']
+        && data.createdAt == request.time
+        && (data.get('riskPercent', 0) is number)
+        && (data.get('emotionalState', '') is string && data.get('emotionalState', '').size() <= 50)
+        && (data.get('notes', '') is string && data.get('notes', '').size() <= 2000)
+        && (data.get('disciplineScore', 0) is number)
+        && (data.get('imageUrl', '') is string && data.get('imageUrl', '').size() <= 1000);
+    }
+
+    function isValidAIFeedback(data) {
+      return data.keys().hasAll(['tradeId', 'userId', 'createdAt'])
+        && data.userId == request.auth.uid
+        && isValidId(data.tradeId)
+        && data.createdAt == request.time;
+    }
+
+    function isValidProgress(data) {
+      return data.keys().hasAll(['userId', 'lastActive'])
+        && data.userId == request.auth.uid;
+    }
+
+    function isValidInsight(data) {
+      return data.keys().hasAll(['userId', 'type', 'title', 'content', 'createdAt'])
+        && data.userId == request.auth.uid
+        && data.type is string && data.type.size() <= 60
+        && data.title is string && data.title.size() <= 150
+        && data.content is string && data.content.size() <= 15000
+        && data.createdAt == request.time
+        && (data.get('grade', '') is string && data.get('grade', '').size() <= 2)
+        && (data.get('details', {}) is map)
+        && (data.get('tradeId', '') is string && data.get('tradeId', '').size() <= 128);
+    }
+
+    function isValidDailyInsight(data) {
+      return data.keys().hasAll(['userId', 'date', 'mainInsight', 'createdAt'])
+        && data.userId == request.auth.uid
+        && data.date is string
+        && data.mainInsight is string && data.mainInsight.size() <= 1000
+        && data.createdAt == request.time;
+    }
+
+    function isValidTradeReplay(data) {
+      return data.keys().hasAll(['userId', 'tradeId', 'summary', 'timeline', 'lessons', 'mistakes', 'createdAt'])
+        && data.userId == request.auth.uid
+        && data.tradeId is string
+        && data.summary is string && data.summary.size() <= 2000
+        && data.timeline is list
+        && data.lessons is list
+        && data.mistakes is list
+        && data.createdAt == request.time
+        && (data.get('version', 0) is number);
+    }
+
+    function isValidPsychologyReport(data) {
+      return data.keys().hasAll(['userId', 'weekStarting', 'personalityType', 'personalityDescription', 'disciplineScore', 'detectedPatterns', 'improvementPlan', 'createdAt'])
+        && data.userId == request.auth.uid
+        && data.weekStarting is string
+        && data.personalityType is string && data.personalityType.size() <= 200
+        && data.personalityDescription is string && data.personalityDescription.size() <= 2000
+        && data.disciplineScore is number
+        && data.detectedPatterns is list
+        && data.improvementPlan is list
+        && data.createdAt == request.time;
+    }
+
+    function isValidMT5Trade(data) {
+      return data.keys().hasAll(['userId', 'ticket', 'symbol', 'type', 'volume', 'openPrice', 'closePrice', 'openTime', 'closeTime', 'profit', 'createdAt'])
+        && data.userId == request.auth.uid
+        && data.ticket is string
+        && data.symbol is string
+        && data.type in ['Buy', 'Sell']
+        && data.volume is number
+        && data.createdAt == request.time;
+    }
+
+    function isValidImportBatch(data) {
+      return data.keys().hasAll(['userId', 'filename', 'tradeCount', 'totalProfit', 'importDate', 'platform'])
+        && data.userId == request.auth.uid
+        && data.platform == 'MT5'
+        && data.importDate == request.time;
+    }
+
+    // --- Collection Rules ---
+
+    match /users/{userId} {
+      allow read: if isSignedIn() && userId == request.auth.uid;
+      allow create: if isVerified() && userId == request.auth.uid && isValidUser(incoming());
+      allow update: if isVerified() && userId == request.auth.uid && incoming().createdAt == existing().createdAt;
+    }
+
+    match /trades/{tradeId} {
+      allow read: if isOwner(existing());
+      allow list: if isOwner(resource.data);
+      allow create: if isVerified() && isValidId(tradeId) && isValidTrade(incoming());
+      allow update: if isVerified() && isValidId(tradeId) && isOwner(existing()) && isValidTrade(incoming())
+        && incoming().userId == existing().userId
+        && incoming().createdAt == existing().createdAt;
+      allow delete: if isOwner(existing());
+    }
+
+    match /ai_feedback/{feedbackId} {
+      allow read: if isOwner(existing());
+      allow list: if isOwner(resource.data);
+      allow create: if isVerified() && isValidId(feedbackId) && isValidAIFeedback(incoming());
+    }
+
+    match /learning_progress/{progressId} {
+      allow read: if isOwner(existing());
+      allow list: if isOwner(resource.data);
+      allow create, update: if isVerified() && isOwner(incoming()) && isValidProgress(incoming());
+    }
+
+    match /insights/{insightId} {
+      allow read: if isOwner(existing());
+      allow list: if isOwner(resource.data);
+      allow create: if isVerified() && isValidId(insightId) && isValidInsight(incoming());
+      allow update: if false; // Insights are typicaly AI generated and immutable from client
+      allow delete: if isOwner(existing());
+    }
+
+    match /daily_insights/{insightId} {
+      allow read: if isOwner(existing());
+      allow list: if isOwner(resource.data);
+      allow create: if isVerified() && isValidId(insightId) && isValidDailyInsight(incoming());
+      allow delete: if isOwner(existing());
+    }
+
+    match /trade_replays/{replayId} {
+      allow read: if isOwner(existing());
+      allow list: if isOwner(resource.data);
+      allow create: if isVerified() && isValidId(replayId) && isValidTradeReplay(incoming());
+      allow delete: if isOwner(existing());
+    }
+
+    match /psychology_reports/{reportId} {
+      allow read: if isOwner(existing());
+      allow list: if isOwner(resource.data);
+      allow create: if isVerified() && isValidId(reportId) && isValidPsychologyReport(incoming());
+      allow delete: if isOwner(existing());
+    }
+
+    match /import_batches/{batchId} {
+      allow read: if isOwner(existing());
+      allow list: if isOwner(resource.data);
+      allow create: if isVerified() && isValidId(batchId) && isValidImportBatch(incoming());
+    }
+
+    match /mt5_trades/{tradeId} {
+      allow read: if isOwner(existing());
+      allow list: if isOwner(resource.data);
+      allow create: if isVerified() && isValidId(tradeId) && isValidMT5Trade(incoming());
+    }
+  }
+}

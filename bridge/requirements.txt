@@ -1,0 +1,8 @@
+fastapi
+uvicorn
+MetaTrader5
+firebase-admin
+google-generativeai
+python-dotenv
+pydantic
+apscheduler

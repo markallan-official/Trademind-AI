@@ -1,0 +1,46 @@
+@import url('https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@300;400;500;600;700&family=Hanken+Grotesk:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500;700&display=swap');
+@import "tailwindcss";
+
+@theme {
+  --font-sans: "Hanken Grotesk", ui-sans-serif, system-ui, sans-serif;
+  --font-display: "Space Grotesk", sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, monospace;
+
+  /* Professional Polish Palette */
+  --color-surface: #020617; /* slate-950 */
+  --color-surface-container: #0f172a; /* slate-900 */
+  --color-primary: #6366f1; /* indigo-500 */
+  --color-primary-container: #4f46e5; /* indigo-600 */
+  --color-on-primary-container: #e0e7ff; /* indigo-100 */
+  --color-secondary: #10b981; /* emerald-500 */
+  --color-on-surface: #f1f5f9; /* slate-100 */
+  --color-on-surface-variant: #94a3b8; /* slate-400 */
+  --color-border: #1e293b; /* slate-800 */
+}
+
+@layer base {
+  body {
+    @apply bg-[var(--color-surface)] text-[var(--color-on-surface)] font-sans antialiased;
+    background-image: 
+      radial-gradient(at 0% 0%, rgba(99, 102, 241, 0.05) 0px, transparent 50%),
+      radial-gradient(at 100% 100%, rgba(16, 185, 129, 0.03) 0px, transparent 50%);
+    min-height: 100vh;
+  }
+}
+
+.glass-card {
+  @apply bg-slate-900/80 backdrop-blur-xl border border-[var(--color-border)];
+}
+
+.indigo-glow {
+  box-shadow: 0 0 20px rgba(99, 102, 241, 0.15);
+}
+
+.emerald-badge {
+  @apply px-3 py-1 rounded-full bg-emerald-500/10 border border-emerald-500/20 text-emerald-400 text-[10px] font-bold uppercase tracking-tight;
+}
+
+.blue-badge {
+  @apply px-3 py-1 rounded-full bg-blue-500/10 border border-blue-500/20 text-blue-400 text-[10px] font-bold uppercase tracking-tight;
+}
+

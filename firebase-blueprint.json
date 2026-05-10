@@ -1,0 +1,115 @@
+{
+  "entities": {
+    "User": {
+      "title": "User Profile",
+      "description": "Extended user profile data.",
+      "type": "object",
+      "properties": {
+        "email": { "type": "string" },
+        "displayName": { "type": "string" },
+        "tradingStyle": { "type": "string", "enum": ["Scalper", "Day Trader", "Swing Trader"] },
+        "experienceLevel": { "type": "string", "enum": ["Beginner", "Intermediate", "Advanced"] },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["email", "createdAt"]
+    },
+    "Trade": {
+      "title": "Trade",
+      "description": "A trading log entry.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "imageUrl": { "type": "string", "description": "URL of the chart screenshot." },
+        "symbol": { "type": "string" },
+        "direction": { "type": "string", "enum": ["Buy", "Sell"] },
+        "riskPercent": { "type": "number" },
+        "emotionalState": { "type": "string" },
+        "notes": { "type": "string" },
+        "disciplineScore": { "type": "number", "description": "AI-calculated score (0-100)." },
+        "aiShortSummary": { "type": "string" },
+        "status": { "type": "string", "enum": ["Open", "Closed"] },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "symbol", "direction", "status", "createdAt"]
+    },
+    "AIFeedback": {
+      "title": "Detailed AI Feedback",
+      "description": "In-depth analysis for a specific trade.",
+      "type": "object",
+      "properties": {
+        "tradeId": { "type": "string" },
+        "userId": { "type": "string" },
+        "technicalAnalysis": { "type": "string" },
+        "psychologyReport": { "type": "string" },
+        "riskAssessment": { "type": "string" },
+        "suggestedLessonDocId": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      }
+    },
+    "LearningProgress": {
+      "title": "Learning Progress",
+      "description": "Tracks user education status.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "completedLessons": { "type": "array", "items": { "type": "string" } },
+        "currentSkillLevel": { "type": "number" },
+        "lastActive": { "type": "string", "format": "date-time" }
+      }
+    },
+    "DailyCoaching": {
+      "title": "Daily AI Coaching",
+      "description": "Personalized daily behavioral analysis and goals.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "date": { "type": "string" },
+        "mainInsight": { "type": "string" },
+        "streak": { "type": "number" },
+        "goals": { "type": "array", "items": { "type": "string" } },
+        "createdAt": { "type": "string", "format": "date-time" }
+      }
+    },
+    "MT5Trade": {
+      "title": "MT5 Trade",
+      "description": "Imported trade data from MetaTrader 5.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "ticket": { "type": "string" },
+        "symbol": { "type": "string" },
+        "type": { "type": "string" },
+        "volume": { "type": "number" },
+        "openPrice": { "type": "number" },
+        "closePrice": { "type": "number" },
+        "openTime": { "type": "string", "format": "date-time" },
+        "closeTime": { "type": "string", "format": "date-time" },
+        "profit": { "type": "number" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      }
+    },
+    "ImportBatch": {
+      "title": "Import Batch",
+      "description": "Record of a trade history import operation.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "filename": { "type": "string" },
+        "tradeCount": { "type": "number" },
+        "platform": { "type": "string" },
+        "importDate": { "type": "string", "format": "date-time" }
+      }
+    }
+  },
+  "firestore": {
+    "/users/{userId}": { "schema": "User", "description": "User profiles." },
+    "/trades/{tradeId}": { "schema": "Trade", "description": "Trading logs." },
+    "/ai_feedback/{feedbackId}": { "schema": "AIFeedback", "description": "Detailed AI analyses." },
+    "/learning_progress/{progressId}": { "schema": "LearningProgress", "description": "Education tracking." },
+    "/insights/{insightId}": { "schema": "Trade", "description": "AI trade analysis insights." },
+    "/daily_insights/{dailyId}": { "schema": "DailyCoaching", "description": "Daily coach reports." },
+    "/trade_replays/{replayId}": { "schema": "TradeReplay", "description": "Cinematic trade replay data." },
+    "/import_batches/{batchId}": { "schema": "ImportBatch", "description": "Import session records." },
+    "/mt5_trades/{tradeId}": { "schema": "MT5Trade", "description": "Detailed MT5 imported trades." }
+  }
+}
